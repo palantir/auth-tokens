@@ -92,7 +92,7 @@ net.bytebuddy:byte-buddy:1.18.17 (2 constraints: ce167f55)
 
 net.bytebuddy:byte-buddy-agent:1.18.17 (1 constraints: 7c0bc7e9)
 
-org.apache.httpcomponents.client5:httpclient5:5.6.5 (1 constraints: 12051b36)
+org.apache.httpcomponents.client5:httpclient5:5.6.6 (1 constraints: 13051c36)
 
 org.apache.httpcomponents.core5:httpcore5:5.4.4 (2 constraints: 9c25c358)
 
