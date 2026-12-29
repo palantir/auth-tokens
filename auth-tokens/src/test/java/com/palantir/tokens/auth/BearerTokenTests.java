@@ -43,7 +43,7 @@ final class BearerTokenTests {
 
     @Test
     void testFromString_specialCharacters() {
-        List<String> validTokens = Arrays.asList("-._~+/=", "a", "abc", "abc=", "a=", "a===");
+        List<String> validTokens = Arrays.asList("-._~+/=", "AZaz09", "a", "abc", "abc=", "a=", "a===");
         for (String validToken : validTokens) {
             BearerToken.valueOf(validToken);
         }
@@ -51,7 +51,8 @@ final class BearerTokenTests {
 
     @Test
     void testFromString_invalidTokens() {
-        List<String> invalidTokens = Arrays.asList(" space", "space ", "with space", "#", " ", "(", "=", "=a");
+        List<String> invalidTokens =
+                Arrays.asList(" space", "space ", "with space", "#", " ", "(", "=", "=a", "a=b", "aÿ", "aŁ");
         for (String invalidToken : invalidTokens) {
             Assertions.assertThatLoggableExceptionThrownBy(() -> BearerToken.valueOf(invalidToken))
                     .isInstanceOf(IllegalArgumentException.class)
