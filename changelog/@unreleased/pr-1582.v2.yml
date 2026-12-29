@@ -1,0 +1,5 @@
+type: improvement
+improvement:
+  description: BearerToken.valueOf and AuthHeader.valueOf now validate bearer tokens faster.
+  links:
+  - https://github.com/palantir/auth-tokens/pull/1582
