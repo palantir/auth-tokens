@@ -21,25 +21,26 @@ import com.fasterxml.jackson.annotation.JsonValue;
 import com.palantir.logsafe.DoNotLog;
 import com.palantir.logsafe.Preconditions;
 import com.palantir.logsafe.exceptions.SafeIllegalArgumentException;
-import java.util.BitSet;
+import java.util.Arrays;
 
 /** Value class representing an authentication bearer token. */
 @DoNotLog
 public final class BearerToken {
 
-    private static final BitSet ALLOWED_CHARACTERS = createAllowedCharacters();
+    private static final boolean[] ALLOWED_CHARACTERS = createAllowedCharacters();
 
-    private static BitSet createAllowedCharacters() {
-        BitSet allowedCharacters = new BitSet();
-        allowedCharacters.set('A', 'Z' + 1);
-        allowedCharacters.set('a', 'z' + 1);
-        allowedCharacters.set('0', '9' + 1);
-        allowedCharacters.set('-');
-        allowedCharacters.set('.');
-        allowedCharacters.set('_');
-        allowedCharacters.set('~');
-        allowedCharacters.set('+');
-        allowedCharacters.set('/');
+    private static boolean[] createAllowedCharacters() {
+        // Cover all Latin-1 values so the JIT can eliminate bounds checks for compact strings.
+        boolean[] allowedCharacters = new boolean[256];
+        Arrays.fill(allowedCharacters, 'A', 'Z' + 1, true);
+        Arrays.fill(allowedCharacters, 'a', 'z' + 1, true);
+        Arrays.fill(allowedCharacters, '0', '9' + 1, true);
+        allowedCharacters['-'] = true;
+        allowedCharacters['.'] = true;
+        allowedCharacters['_'] = true;
+        allowedCharacters['~'] = true;
+        allowedCharacters['+'] = true;
+        allowedCharacters['/'] = true;
         return allowedCharacters;
     }
 
@@ -70,7 +71,8 @@ public final class BearerToken {
         int cursor = 0;
 
         for (; cursor < length; cursor++) {
-            if (!ALLOWED_CHARACTERS.get(token.charAt(cursor))) {
+            char character = token.charAt(cursor);
+            if (character >= ALLOWED_CHARACTERS.length || !ALLOWED_CHARACTERS[character]) {
                 break;
             }
         }
