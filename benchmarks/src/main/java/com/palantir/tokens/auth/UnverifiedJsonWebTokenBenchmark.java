@@ -34,16 +34,40 @@ import org.openjdk.jmh.runner.options.OptionsBuilder;
 public class UnverifiedJsonWebTokenBenchmark {
 
     private static final String NOT_JWT = "NotJwt".repeat(40);
+    private static final String EXTRA_SEGMENTS = "a.b.c." + NOT_JWT;
     private static final String SESSION_TOKEN = "Bearer eyJhbGciOiJFUzI1NiJ9."
             + "eyJleHAiOjE0NTk1NTIzNDksInNpZCI6IlA4WmoxRDVJVGUyNlR0Z"
             + "UsrWXVEWXc9PSIsInN1YiI6Inc1UDJXUU1CUTA2cHlYSXdTbEIvL0E9PSJ9"
             + ".XwPO_EEDVj6BBLScuf70_CH4jyI1ECmgVSoXLHpGlK-yIqm8MyUyFyNQTu8jh9kYheW-zBl64gmTnatkjjDH1A";
+    private static final BearerToken SESSION_BEARER_TOKEN =
+            AuthHeader.valueOf(SESSION_TOKEN).getBearerToken();
 
     @Benchmark
     @BenchmarkMode(Mode.AverageTime)
     @OutputTimeUnit(TimeUnit.NANOSECONDS)
     public final Optional<UnverifiedJsonWebToken> parseNonJwt() {
         return UnverifiedJsonWebToken.tryParse(NOT_JWT);
+    }
+
+    @Benchmark
+    @BenchmarkMode(Mode.AverageTime)
+    @OutputTimeUnit(TimeUnit.NANOSECONDS)
+    public final Optional<UnverifiedJsonWebToken> parseExtraSegments() {
+        return UnverifiedJsonWebToken.tryParse(EXTRA_SEGMENTS);
+    }
+
+    @Benchmark
+    @BenchmarkMode(Mode.AverageTime)
+    @OutputTimeUnit(TimeUnit.NANOSECONDS)
+    public final Optional<UnverifiedJsonWebToken> parseInvalidBearerToken() {
+        return UnverifiedJsonWebToken.tryParse(SESSION_TOKEN + " ");
+    }
+
+    @Benchmark
+    @BenchmarkMode(Mode.AverageTime)
+    @OutputTimeUnit(TimeUnit.NANOSECONDS)
+    public final UnverifiedJsonWebToken parseBearerToken() {
+        return UnverifiedJsonWebToken.of(SESSION_BEARER_TOKEN);
     }
 
     @Benchmark
