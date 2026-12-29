@@ -46,7 +46,11 @@ public final class BearerToken {
     private final String token;
 
     private BearerToken(String token) {
-        checkValidBearerToken(token);
+        Preconditions.checkArgument(token != null, "BearerToken cannot be null");
+        Preconditions.checkArgument(!token.isEmpty(), "BearerToken cannot be empty");
+        if (!isValid(token, 0)) {
+            throw new SafeIllegalArgumentException("Invalid BearerToken");
+        }
         this.token = token;
     }
 
@@ -61,13 +65,10 @@ public final class BearerToken {
         return token;
     }
 
-    // Optimized validity check instead of using regular expressions
-    private static void checkValidBearerToken(String token) {
-        Preconditions.checkArgument(token != null, "BearerToken cannot be null");
-        Preconditions.checkArgument(!token.isEmpty(), "BearerToken cannot be empty");
-
+    // Validate the token in place, starting after any authorization scheme.
+    static boolean isValid(String token, int start) {
         int length = token.length();
-        int cursor = 0;
+        int cursor = start;
 
         for (; cursor < length; cursor++) {
             if (!ALLOWED_CHARACTERS.get(token.charAt(cursor))) {
@@ -76,16 +77,17 @@ public final class BearerToken {
         }
 
         // Need at least one valid character
-        if (cursor == 0) {
-            throw new SafeIllegalArgumentException("Invalid BearerToken");
+        if (cursor == start) {
+            return false;
         }
 
         // Only trailing '=' is allowed after valid characters
         for (; cursor < length; cursor++) {
             if (token.charAt(cursor) != '=') {
-                throw new SafeIllegalArgumentException("Invalid BearerToken");
+                return false;
             }
         }
+        return true;
     }
 
     @SuppressWarnings("for-rollout:DangerousToStringDoNotLog")
