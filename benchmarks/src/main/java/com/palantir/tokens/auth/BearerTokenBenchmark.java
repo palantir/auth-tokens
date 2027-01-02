@@ -22,6 +22,10 @@ import org.openjdk.jmh.annotations.BenchmarkMode;
 import org.openjdk.jmh.annotations.Fork;
 import org.openjdk.jmh.annotations.Mode;
 import org.openjdk.jmh.annotations.OutputTimeUnit;
+import org.openjdk.jmh.annotations.Param;
+import org.openjdk.jmh.annotations.Scope;
+import org.openjdk.jmh.annotations.Setup;
+import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.Threads;
 import org.openjdk.jmh.profile.GCProfiler;
 import org.openjdk.jmh.runner.Runner;
@@ -49,6 +53,36 @@ public class BearerTokenBenchmark {
     @OutputTimeUnit(TimeUnit.NANOSECONDS)
     public final boolean equals_lastCharDifferent() {
         return TOKEN.equals(TOKEN_LAST_CHAR_DIFFERENT);
+    }
+
+    @State(Scope.Benchmark)
+    public static class TokenInput {
+        @Param({"32", "256", "2048"})
+        private int length;
+
+        private String token;
+        private String header;
+
+        @Setup
+        public final void before() {
+            String pattern = "aZ0-9b.c_DE8fG1H";
+            token = pattern.repeat(length / pattern.length() + 1).substring(0, length);
+            header = "Bearer " + token;
+        }
+    }
+
+    @Benchmark
+    @BenchmarkMode(Mode.AverageTime)
+    @OutputTimeUnit(TimeUnit.NANOSECONDS)
+    public final BearerToken parseToken(TokenInput input) {
+        return BearerToken.valueOf(input.token);
+    }
+
+    @Benchmark
+    @BenchmarkMode(Mode.AverageTime)
+    @OutputTimeUnit(TimeUnit.NANOSECONDS)
+    public final AuthHeader parseHeader(TokenInput input) {
+        return AuthHeader.valueOf(input.header);
     }
 
     public static void main(String[] _args) throws Exception {
