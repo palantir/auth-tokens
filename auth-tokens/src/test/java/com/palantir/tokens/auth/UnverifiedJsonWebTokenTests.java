@@ -24,6 +24,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 final class UnverifiedJsonWebTokenTests {
 
@@ -67,16 +69,43 @@ final class UnverifiedJsonWebTokenTests {
         assertThat(UnverifiedJsonWebToken.tryParse(bearerToken.getToken())).contains(token);
     }
 
-    @Test
-    void tryParse_invalidJwt() {
-        BearerToken bearerToken = BearerToken.valueOf("invalid");
+    @ParameterizedTest
+    @CsvSource({"invalid, 1", "header., 2", "a.b.c., 4", "...., 5"})
+    void tryParse_invalidJwt(String value, int segments) {
+        BearerToken bearerToken = BearerToken.valueOf(value);
 
         assertThatLoggableExceptionThrownBy(() -> UnverifiedJsonWebToken.of(bearerToken))
                 .hasLogMessage("Invalid JWT: expected 3 segments")
-                .hasExactlyArgs(SafeArg.of("segmentsCount", 1))
+                .hasExactlyArgs(SafeArg.of("segmentsCount", segments))
                 .hasNoCause();
 
         assertThat(UnverifiedJsonWebToken.tryParse(bearerToken.getToken())).isEmpty();
+    }
+
+    @Test
+    void tryParse_validatesTheEntireHeader() {
+        BearerToken token = jwt("{\"sub\":\"w5P2WQMBQ06pyXIwSlB//A==\"}");
+        String value = token.getToken();
+        UnverifiedJsonWebToken expected = UnverifiedJsonWebToken.of(token);
+
+        assertThat(UnverifiedJsonWebToken.tryParse("bEaReR " + value + "==")).contains(expected);
+        assertThat(UnverifiedJsonWebToken.tryParse("Bearer  " + value)).isEmpty();
+        assertThat(UnverifiedJsonWebToken.tryParse("Basic " + value)).isEmpty();
+        assertThat(UnverifiedJsonWebToken.tryParse("=" + value)).isEmpty();
+        assertThat(UnverifiedJsonWebToken.tryParse(value + "=a")).isEmpty();
+        assertThat(UnverifiedJsonWebToken.tryParse("Bearer " + value + " ")).isEmpty();
+        assertThat(UnverifiedJsonWebToken.tryParse(value + ".extra")).isEmpty();
+    }
+
+    @Test
+    void allowsEmptyHeaderAndSignature() {
+        BearerToken token = jwt("{\"sub\":\"w5P2WQMBQ06pyXIwSlB//A==\"}");
+        String value = token.getToken();
+        String unsigned = value.substring(value.indexOf('.'), value.lastIndexOf('.') + 1);
+        UnverifiedJsonWebToken expected = UnverifiedJsonWebToken.of(token);
+
+        assertThat(UnverifiedJsonWebToken.of(BearerToken.valueOf(unsigned))).isEqualTo(expected);
+        assertThat(UnverifiedJsonWebToken.tryParse(unsigned)).contains(expected);
     }
 
     @Test

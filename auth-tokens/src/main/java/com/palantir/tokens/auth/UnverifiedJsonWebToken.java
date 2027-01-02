@@ -96,24 +96,30 @@ public abstract class UnverifiedJsonWebToken {
      * before attempting to create an {@link UnverifiedJsonWebToken}.
      */
     public static Optional<UnverifiedJsonWebToken> tryParse(String rawAuthHeader) {
-        if (countCharacter(rawAuthHeader, '.') == 2) {
-            try {
-                return Optional.of(of(AuthHeader.valueOf(rawAuthHeader).getBearerToken()));
-            } catch (Throwable t) {
-                log.debug("Unable to process auth header.", t);
-            }
+        int firstDot = rawAuthHeader.indexOf('.');
+        int secondDot = findPayloadEnd(rawAuthHeader, firstDot);
+        if (secondDot < 0) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        if (!BearerToken.isValid(rawAuthHeader, AuthHeader.tokenStart(rawAuthHeader))) {
+            log.debug("Unable to process auth header.");
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(parsePayload(rawAuthHeader.substring(firstDot + 1, secondDot)));
+        } catch (Throwable t) {
+            log.debug("Unable to process auth header.", t);
+            return Optional.empty();
+        }
     }
 
-    private static int countCharacter(String input, char toCount) {
-        int count = 0;
-        for (int i = 0; i < input.length(); i++) {
-            if (input.charAt(i) == toCount) {
-                ++count;
-            }
+    // Return the second dot only if there are exactly three segments, including empty ones.
+    private static int findPayloadEnd(String input, int firstDot) {
+        if (firstDot < 0) {
+            return -1;
         }
-        return count;
+        int secondDot = input.indexOf('.', firstDot + 1);
+        return secondDot >= 0 && input.indexOf('.', secondDot + 1) < 0 ? secondDot : -1;
     }
 
     /**
@@ -126,15 +132,22 @@ public abstract class UnverifiedJsonWebToken {
      * An anticipated use of this class is making a best-effort user id extraction for logging.
      */
     public static UnverifiedJsonWebToken of(BearerToken token) {
-        String[] segments = token.getToken().split("\\.", -1);
-
-        // Avoid creating Arg on the hot path
-        if (segments.length != 3) {
+        String value = token.getToken();
+        int firstDot = value.indexOf('.');
+        int secondDot = findPayloadEnd(value, firstDot);
+        if (secondDot < 0) {
+            int segments = 1;
+            for (int dot = firstDot; dot >= 0; dot = value.indexOf('.', dot + 1)) {
+                segments++;
+            }
             throw new SafeIllegalArgumentException(
-                    "Invalid JWT: expected 3 segments", SafeArg.of("segmentsCount", segments.length));
+                    "Invalid JWT: expected 3 segments", SafeArg.of("segmentsCount", segments));
         }
+        return parsePayload(value.substring(firstDot + 1, secondDot));
+    }
 
-        JwtPayload payload = extractPayload(segments[1]);
+    private static UnverifiedJsonWebToken parsePayload(String encodedPayload) {
+        JwtPayload payload = extractPayload(encodedPayload);
 
         return ImmutableUnverifiedJsonWebToken.of(
                 UuidStringConverter.toString(payload.sub),

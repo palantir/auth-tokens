@@ -36,12 +36,12 @@ public abstract class AuthHeader {
      * Takes the string form: "Bearer [token]" and creates a new {@link AuthHeader}.
      */
     public static AuthHeader valueOf(String authHeader) {
+        return ImmutableAuthHeader.of(BearerToken.valueOf(authHeader.substring(tokenStart(authHeader))));
+    }
+
+    static int tokenStart(String authHeader) {
         // See https://datatracker.ietf.org/doc/html/rfc7235#section-2.1
-        BearerToken bearerToken = BearerToken.valueOf(
-                authHeader.regionMatches(/* ignoreCase */ true, 0, "Bearer ", 0, 7)
-                        ? authHeader.substring(7)
-                        : authHeader);
-        return ImmutableAuthHeader.of(bearerToken);
+        return authHeader.regionMatches(/* ignoreCase */ true, 0, "Bearer ", 0, 7) ? 7 : 0;
     }
 
     public static AuthHeader of(BearerToken bearerToken) {
