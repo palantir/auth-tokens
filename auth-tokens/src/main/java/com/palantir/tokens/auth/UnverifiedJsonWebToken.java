@@ -137,10 +137,10 @@ public abstract class UnverifiedJsonWebToken {
         JwtPayload payload = extractPayload(segments[1]);
 
         return ImmutableUnverifiedJsonWebToken.of(
-                UuidStringConverter.toString(payload.sub),
-                Optional.ofNullable(payload.sid).map(UuidStringConverter::toString),
-                Optional.ofNullable(payload.jti).map(UuidStringConverter::toString),
-                Optional.ofNullable(payload.org).map(UuidStringConverter::toString),
+                payload.sub.toString(),
+                Optional.ofNullable(payload.sid).map(UUID::toString),
+                Optional.ofNullable(payload.jti).map(UUID::toString),
+                Optional.ofNullable(payload.org).map(UUID::toString),
                 Optional.ofNullable(payload.svc));
     }
 

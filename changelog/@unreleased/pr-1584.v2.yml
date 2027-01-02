@@ -1,0 +1,5 @@
+type: improvement
+improvement:
+  description: UnverifiedJsonWebToken allocates less memory when formatting UUID claims.
+  links:
+  - https://github.com/palantir/auth-tokens/pull/1584
